@@ -1,5 +1,6 @@
 import {plannerPrompt,parsePlan} from './snapshot/data.js';
-import {assistantPrompt,isStatisticsQuestion,conversationMessages,resolveReply} from './snapshot/knowledge.js';
+import {assistantPrompt,isStatisticsQuestion,conversationMessages} from './snapshot/knowledge.js';
+import {resolveStudyReply} from './study-planning.js';
 import catalog from './snapshot/corpora.json';
 const MODEL='deepseek/deepseek-v4.1-flash-1017';
 const buckets=new Map();
@@ -27,7 +28,7 @@ export async function api(request,env){
   const providerLatencyMs=Date.now()-started;
   if(!response.ok){let reason='';try{const failure=await response.json();reason=String(failure.error?.message||'').replace(/sk-[A-Za-z0-9-]+/g,'[redacted]').slice(0,180);}catch{}console.warn('OpenRouter error',response.status,reason);return json({error:response.status===401?'The model connection needs the researcher’s attention.':response.status===402?'The model account needs credit. Please tell the researcher.':response.status===429?'The model service is busy. Please try again shortly.':'The model service could not answer. Please try again.',upstreamStatus:response.status},502);}
   const result=await response.json(),raw=result.choices?.[0]?.message?.content;if(typeof raw!=='string')return json({error:'The model returned no answer. Please try again.'},502);
-  try{const reply=resolveReply(raw,catalog,question,previous?.plan);return json({answer:reply.answer,previous:reply.plan?{question,plan:reply.plan}:null,model:env.DEEPSEEK_MODEL||MODEL,providerLatencyMs,costUsd:result.usage?.cost??null});}
+  try{const reply=resolveStudyReply(raw,catalog,question,previous?.plan);return json({answer:reply.answer,previous:reply.plan?{question,plan:reply.plan}:null,model:env.DEEPSEEK_MODEL||MODEL,providerLatencyMs,costUsd:result.usage?.cost??null});}
   catch(error){return json({error:error instanceof Error?error.message:'The requested chart could not be prepared.',providerLatencyMs},422);}
  }catch{return json({error:'The model connection timed out or was interrupted. Please try again.'},504);}
 }
