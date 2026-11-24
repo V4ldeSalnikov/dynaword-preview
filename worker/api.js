@@ -1,0 +1,33 @@
+import {plannerPrompt,parsePlan} from './snapshot/data.js';
+import {assistantPrompt,isStatisticsQuestion,conversationMessages,resolveReply} from './snapshot/knowledge.js';
+import catalog from './snapshot/corpora.json';
+const MODEL='deepseek/deepseek-v4.1-flash-1017';
+const buckets=new Map();
+function json(value,status=200){return new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
+export async function api(request,env){
+ const url=new URL(request.url);
+ if(url.pathname==='/api/health')return json({ready:!!env.OPENROUTER_API_KEY,model:env.DEEPSEEK_MODEL||MODEL,version:'study-v1'});
+ if(url.pathname!=='/api/chat')return json({error:'Not found.'},404);
+ if(request.method!=='POST')return json({error:'Use POST.'},405);
+ if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return json({error:'This request must come from the study website.'},403);
+ if(!env.OPENROUTER_API_KEY)return json({error:'The chat connection has not been configured.'},503);
+ if(Number(request.headers.get('Content-Length'))>16000)return json({error:'This request is too long.'},413);
+ let body;try{const text=await request.text();if(text.length>16000)return json({error:'This request is too long.'},413);body=JSON.parse(text);}catch{return json({error:'Invalid request.'},400);}
+ if(typeof body?.question!=='string'||!body.question.trim()||body.question.length>1200)return json({error:'Ask a question of up to 1,200 characters.'},400);
+ const identity=request.headers.get('oai-authenticated-user-id')||request.headers.get('CF-Connecting-IP')||'private-study';
+ const minute=Math.floor(Date.now()/60000);let bucket=buckets.get(identity);if(!bucket||bucket.minute!==minute)bucket={minute,count:0};if(++bucket.count>20)return json({error:'Please wait a minute before sending more questions.'},429);buckets.set(identity,bucket);if(buckets.size>1000)buckets.clear();
+ const question=body.question.trim(),history=Array.isArray(body.history)?body.history.slice(-2).filter(x=>typeof x.question==='string'&&typeof x.answer==='string').map(x=>({question:x.question.slice(0,1200),answer:x.answer.slice(0,2000)})):[];
+ let previous;try{if(body.previous?.plan)previous={question:String(body.previous.question||'').slice(0,1200),plan:parsePlan(JSON.stringify(body.previous.plan),catalog)};}catch{return json({error:'The conversation state is invalid. Clear the chat and try again.'},400);}
+ const statistics=isStatisticsQuestion(question,previous?.plan)||/\b(which|what)\b.*\b(more|larger|higher|proportion|share)\b.*\b(tokens?|records?|corpus|corpora)\b/i.test(question);
+ const denominatorGuidance='For a domain as a percentage of each corpus\'s own total, use group_by="domain", domain set to the requested domain, and as_percent=true. This uses each corpus as its denominator. group_by="language" with as_percent=true instead measures shares of the combined selected values; do not use that for within-corpus domain proportions. When switching this domain comparison to counts, retain the domain and languages.';
+ const messages=[{role:'system',content:statistics?plannerPrompt(catalog)+'\n'+denominatorGuidance:assistantPrompt(catalog,question,history)},...conversationMessages(question,statistics?[]:history,previous)];
+ const started=Date.now();
+ try{
+  const response=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${env.OPENROUTER_API_KEY}`,'Content-Type':'application/json','X-Title':'Dynaword university study'},body:JSON.stringify({model:env.DEEPSEEK_MODEL||MODEL,messages,temperature:0,max_tokens:2048,reasoning:{enabled:false},provider:{order:['deepinfra/fp8'],allow_fallbacks:false}}),signal:AbortSignal.timeout(45000)});
+  const providerLatencyMs=Date.now()-started;
+  if(!response.ok){let reason='';try{const failure=await response.json();reason=String(failure.error?.message||'').replace(/sk-[A-Za-z0-9-]+/g,'[redacted]').slice(0,180);}catch{}console.warn('OpenRouter error',response.status,reason);return json({error:response.status===401?'The model connection needs the researcher’s attention.':response.status===402?'The model account needs credit. Please tell the researcher.':response.status===429?'The model service is busy. Please try again shortly.':'The model service could not answer. Please try again.',upstreamStatus:response.status},502);}
+  const result=await response.json(),raw=result.choices?.[0]?.message?.content;if(typeof raw!=='string')return json({error:'The model returned no answer. Please try again.'},502);
+  try{const reply=resolveReply(raw,catalog,question,previous?.plan);return json({answer:reply.answer,previous:reply.plan?{question,plan:reply.plan}:null,model:env.DEEPSEEK_MODEL||MODEL,providerLatencyMs,costUsd:result.usage?.cost??null});}
+  catch(error){return json({error:error instanceof Error?error.message:'The requested chart could not be prepared.',providerLatencyMs},422);}
+ }catch{return json({error:'The model connection timed out or was interrupted. Please try again.'},504);}
+}

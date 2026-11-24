@@ -1,0 +1,21 @@
+{
+  "repository": "https://github.com/V4ldeSalnikov/dynaword-preview",
+  "commit": "a85f0f2d47733070be80e94ddf0e10a7d590fcb0",
+  "files": {
+    "data.js": "82dad3121e156dcfbbe33be5d927f069fcf872d0ee7ee24eb7b08993d92bf86f",
+    "knowledge.js": "67c02370a7753e798cda00fa05665dca194f42f7d3f2437a2d76776b391210c7",
+    "corpora.json": "0e3b9ddf80f812c16d29740979048bdc212661fdb1e5d5faac76f7f82c4c4f10",
+    "LICENSE": "62bca0fd5b58bc6569fac9b42aa954c81a0168572381730c8da7c25264db21db"
+  },
+  "base_files": {
+    "data.js": "4ba86efa0a120592de5016d37a10437030e6139f27ac9d7a3c3e6737ca1baebb",
+    "knowledge.js": "67c02370a7753e798cda00fa05665dca194f42f7d3f2437a2d76776b391210c7",
+    "corpora.json": "0e3b9ddf80f812c16d29740979048bdc212661fdb1e5d5faac76f7f82c4c4f10",
+    "LICENSE": "62bca0fd5b58bc6569fac9b42aa954c81a0168572381730c8da7c25264db21db"
+  },
+  "local_modifications": [
+    "Replace literal JSON placeholder with a direct wrapping instruction.",
+    "Recognize pronoun-based chart refinements and replacement as follow-ups.",
+    "Apply language replacement to the previous selection instead of adding both named languages."
+  ]
+}
