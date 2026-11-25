@@ -7,6 +7,7 @@ import "./chat/chat.css";
 
 const Chart=lazy(()=>import("./Chart"));
 type Turn={id:number;question:string;answer?:Answer;error?:string};
+const suggestions=["Who developed Dynaword?", "What sources does Danish Dynaword include?", "Plot token counts by language"];
 
 
 
@@ -67,7 +68,7 @@ export default function Ask({catalog:_catalog}: {catalog:Catalog}) {
  return <main className="ask-page"><header className="ask-heading"><h1>Ask Dynaword</h1></header>
  <div className="ask-model-bar" aria-label="Chat model"><div className="ask-model-info"><strong>DeepSeek Flash</strong><span>Questions are sent through OpenRouter</span></div><span role="status">{busy?'Preparing your answer…':'Ready'}</span></div>
  <section className="ask-conversation" aria-label="Dynaword chat">
- {turns.length?<><div className="ask-conversation-top"><button disabled={busy} onClick={clear}><Trash2 size={13}/>Clear chat</button></div><div ref={transcript} className="ask-transcript" role="log" aria-label="Conversation" aria-live="polite">{turns.map(t=><div key={t.id} className="ask-turn"><div className="ask-user"><p>{t.question}</p></div>{t.answer?<AnswerCard answer={t.answer}/>:t.error?<div className="ask-reply-error" role="alert"><MessageSquare size={17}/><p>{t.error}</p></div>:<div className="ask-thinking"><LoaderCircle className="spin" size={15}/>Preparing your answer…</div>}</div>)}</div></>:<div className="ask-welcome"><h2>What would you like to explore?</h2><p>Ask about corpus sizes, domains or automated annotations. You can request a chart and refine it with follow-up questions.</p></div>}
+ {turns.length?<><div className="ask-conversation-top"><button disabled={busy} onClick={clear}><Trash2 size={13}/>Clear chat</button></div><div ref={transcript} className="ask-transcript" role="log" aria-label="Conversation" aria-live="polite">{turns.map(t=><div key={t.id} className="ask-turn"><div className="ask-user"><p>{t.question}</p></div>{t.answer?<AnswerCard answer={t.answer}/>:t.error?<div className="ask-reply-error" role="alert"><MessageSquare size={17}/><p>{t.error}</p></div>:<div className="ask-thinking"><LoaderCircle className="spin" size={15}/>Preparing your answer…</div>}</div>)}</div></>:<div className="ask-welcome"><h2>What would you like to know?</h2><div className="ask-suggestions">{suggestions.map(q=><button key={q} onClick={()=>{setDraft(q);input.current?.focus();}}>{q}</button>)}</div></div>}
  <form className="ask-composer" onSubmit={e=>{e.preventDefault();ask();}}><label className="sr-only" htmlFor="dynaword-question">Your question about Dynaword</label><textarea ref={input} id="dynaword-question" placeholder="Ask about Dynaword…" value={draft} maxLength={1200} rows={2} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();ask();}}}/>{busy?<button type="button" className="ask-send" onClick={()=>controller.current?.abort()} aria-label="Stop answering"><Square size={16}/></button>:<button type="submit" className="ask-send" disabled={!draft.trim()} aria-label="Send question"><ArrowUp size={20}/></button>}</form>
  <p className="ask-bottom-note">AI answers can be wrong. Check the chart, units and sources. Do not enter personal information.</p></section></main>;
 }
