@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolveStudyReply} from '../worker/study-planning.js';
-const catalog=JSON.parse(readFileSync(new URL('../worker/snapshot/corpora.json',import.meta.url)));
+const catalog=JSON.parse(readFileSync(new URL('../public/data/corpora.json',import.meta.url)));
 const previous={view:'size',languages:['danish','norwegian'],metric:'tokens',domain:'all',field:'content_quality',category:'all',scale:'count',format:'chart',limit:10,topic:'dynaword'};
 const changed='<data>{"measure":"tokens","group_by":"domain","languages":["danish","norwegian"],"domain":"Legal","as_percent":true,"chart":true}</data>';
 test('Domain-only follow-up cannot silently change counts to percentages',()=>{

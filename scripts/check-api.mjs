@@ -1,8 +1,15 @@
 import {cases} from './study-cases.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
+import {createInterface} from 'node:readline';
 const base=process.argv[2]||'http://127.0.0.1:8787';
-const headers={'Content-Type':'application/json'};
-if(process.env.STUDY_SERVICE_TOKEN)headers['OAI-Sites-Authorization']='Bearer '+process.env.STUDY_SERVICE_TOKEN;
+const headers={'Content-Type':'application/json',Origin:new URL(base).origin};
+if(process.stdin.isTTY)process.stdin.setRawMode(true);
+console.log('Enter JSON with the chat password on stdin (input is hidden).');
+const input=createInterface({input:process.stdin,terminal:false});
+const credentials=await new Promise(resolve=>input.once('line',line=>{resolve(JSON.parse(line));input.close();if(process.stdin.isTTY)process.stdin.setRawMode(false);}));
+const login=await fetch(base+'/api/auth/login',{method:'POST',headers,body:JSON.stringify({password:credentials.password})});
+if(!login.ok)throw Error('Chat authentication failed ('+login.status+').');
+headers.Cookie=login.headers.get('Set-Cookie').split(';')[0];
 const results=[];
 for(const task of cases){let previous=null,history=[];for(let turn=0;turn<task.prompts.length;turn++){
  const question=task.prompts[turn],started=Date.now();

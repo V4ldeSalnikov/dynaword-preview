@@ -16,3 +16,5 @@ body{background:#fff;color:var(--ink)}button,input,select{font:inherit}a:hover{c
 .explorer .record-table td:last-child{padding-left:4px;padding-right:8px;text-overflow:clip}
 
 @media(max-width:760px){.site-header nav{gap:18px;overflow-x:auto;white-space:nowrap}.site-header nav a{font-size:11px;flex-shrink:0}}
+
+.version-links{display:flex;justify-content:center;gap:24px;padding:16px 24px;font-size:14px;color:var(--muted)}.version-links a,.version-links button{text-decoration:underline;text-underline-offset:3px}

@@ -6,7 +6,7 @@ function write(runs:TaskRun[]){localStorage.setItem(KEY,JSON.stringify(runs));wi
 export function runs(){return read();}
 export function activeRun(){return read().find(r=>!r.endedAt);}
 export function startTask(participant:string,condition:string,task:string){if(activeRun())throw Error('Finish the current task first.');if(!/^(P\d{2}|PILOT\d?|QA\d?)$/.test(participant))throw Error('Use P01–P06, PILOT or QA; do not enter a name.');write([...read(),{id:crypto.randomUUID(),participant,condition,task,startedAt:new Date().toISOString(),events:[],version:'study-v1'}]);}
-export function recordStudyEvent(type:string,data:Record<string,unknown>){const all=read(),run=all.find(r=>!r.endedAt);if(!run)return;run.events.push({type,at:new Date().toISOString(),data});try{write(all);}catch{window.dispatchEvent(new Event('study-storage-error'));}}
+export function recordStudyEvent(type:string,data:Record<string,unknown>){if(new URLSearchParams(location.search).get('study')!=='1')return;const all=read(),run=all.find(r=>!r.endedAt);if(!run)return;run.events.push({type,at:new Date().toISOString(),data});try{write(all);}catch{window.dispatchEvent(new Event('study-storage-error'));}}
 export function endTask(outcome:string){const all=read(),run=all.find(r=>!r.endedAt);if(!run)return;run.endedAt=new Date().toISOString();run.elapsedMs=Date.parse(run.endedAt)-Date.parse(run.startedAt);run.outcome=outcome;write(all);}
 function download(name:string,text:string,type:string){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function exportLog(participant:string,format:'json'|'csv'){

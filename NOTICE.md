@@ -1,20 +1,11 @@
 # Website and data licensing
 
-The explorer's source code is released under the [MIT licence](LICENSE).
-This licence does not relicense the underlying corpora, model weights, derived
-vectors or third-party dependencies. Original texts retain the licences of their
-individual source collections. Dataset and source cards linked in the comparison
-view document provenance and applicable terms.
+The website source is released under the [MIT licence](LICENSE). Corpus texts retain
+the licences of their source collections; the website licence does not relicense data.
+Dataset and source cards are linked from the comparison view. Published figures are
+based on the pinned dataset metadata recorded in `public/data/corpora.json`.
 
-Danish fastText word vectors and their derived document vectors retain CC BY-SA
-3.0 attribution and share-alike terms; see the root README. The website's published
-comparison figures are derived from the pinned Dynaword dataset metadata, with
-provenance recorded in `web/public/data/corpora.json`.
-
-Additional-language semantic indexes use the MIT-licensed
-[minishlab/potion-multilingual-128M](https://huggingface.co/minishlab/potion-multilingual-128M)
-model through Model2Vec. The pinned model repository retains its license and
-attribution. Original text and annotation licenses remain source-specific; an
-embedding model license does not relicense the corpus.
-
-The optional browser assistant downloads [LiquidAI/LFM3-1.7B-ONNX](https://huggingface.co/LiquidAI/LFM3-1.7B-ONNX), under Liquid AI's LFM 1.0 licence. The weights are fetched directly from the pinned model repository and are not included in this repository. Transformers.js is Apache-2.0 licensed; dependencies retain their own licences.
+The chat service calls DeepSeek through OpenRouter. No model weights are distributed
+with this application. React, ECharts, Lucide and build dependencies retain their own
+licences. Earlier record-search and browser-LFM iterations remain in Git history;
+they are not included in the active application.
